@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sahyadri Hostel Help Desk</title>
+<link href="https://fonts.googleapis.com/css2?family=Mukta:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#e8eef7;--ink:#14213d;--card:#fff;--blue:#2447b8;--sun:#ffc43d}
+@media(prefers-color-scheme:dark){:root{--bg:#0d1426;--ink:#e8edfa;--card:#18233f;--blue:#4a6ee0}}
+*{box-sizing:border-box}
+body{margin:0 auto;max-width:680px;min-height:100dvh;display:flex;flex-direction:column;padding:12px;background:var(--bg);color:var(--ink);font:16px/1.55 "Mukta",system-ui,sans-serif}
+header{background:var(--blue);color:#fff;border-radius:18px 18px 4px 4px;border-bottom:6px solid var(--sun);padding:18px}
+h1{margin:0;font-size:1.7rem;line-height:1.2}header p{margin:6px 0 0}
+#chips{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+#chips button{background:var(--card);color:var(--ink);border:2px solid var(--sun);padding:8px 14px;border-radius:99px}
+#chat{flex:1}
+.m{background:var(--card);padding:12px 14px;border-radius:14px 14px 14px 2px;margin:10px 12% 10px 0;white-space:pre-wrap;overflow-wrap:anywhere}
+.q{background:var(--blue);color:#fff;border-radius:14px 14px 2px 14px;margin:10px 0 10px 18%}
+details{margin-top:8px;border-top:1px solid var(--sun);padding-top:6px}
+form{display:flex;gap:8px;position:sticky;bottom:0;padding:10px 0;background:var(--bg)}
+input{flex:1;min-width:0;padding:13px;border-radius:12px;border:2px solid var(--blue);background:var(--card);color:var(--ink);font:inherit}
+button{font:inherit;cursor:pointer;border:0;border-radius:12px;padding:0 20px;background:var(--blue);color:#fff}
+button:disabled{opacity:.5}small{display:block;margin-top:8px}
+</style></head><body>
+<header><h1>Sahyadri Hostel Help Desk</h1>
+<p>Ask about fees, timings, mess and leave rules. Answers come with sources.</p></header>
+<div id="chips"></div>
+<div id="chat"></div>
+<form id="f"><input id="q" maxlength="500" placeholder="What time does the gate close?" required><button id="b">Ask</button></form>
+<script>
+const past=[];
+["Gate kitne baje band hota hai?","Double room fee?","Block C ki warden kaun hai?","Wi-Fi complaint kaise kare?"].forEach(t=>{const c=document.createElement("button");c.textContent=t;c.onclick=()=>{if(!b.disabled){q.value=t;f.requestSubmit()}};chips.append(c)});
+const add=(text,cls="")=>{const d=document.createElement("div");d.className="m "+cls;d.textContent=text;chat.append(d);d.scrollIntoView();return d};
+f.onsubmit=async e=>{
+  e.preventDefault();
+  const question=q.value.trim(); if(!question)return;
+  add(question,"q"); q.value=""; b.disabled=true;
+  const out=add("Searching the documents…");
+  try{
+    const r=await fetch("/ask",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({question,history:past})});
+    const d=await r.json();
+    if(!r.ok)throw new Error(d.error);
+    out.textContent=d.answer; past.push(question);
+    if(d.passages.length){
+      const s=document.createElement("details");
+      const h=document.createElement("summary");h.textContent="Sources: "+d.sources.join(", ");s.append(h);
+      d.passages.forEach(p=>{const x=document.createElement("small");x.textContent="["+p.source+"] "+p.text;s.append(x)});
+      out.append(s);
+    }
+  }catch(err){out.textContent="Error: "+(err.message||"Network problem. Try again.")}
+  b.disabled=false;
+};
+</script></body></html>
